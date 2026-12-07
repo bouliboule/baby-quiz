@@ -99,6 +99,8 @@ function drawQr() {
   qr.addData(playUrl());
   qr.make();
   $('qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+  // After the reveal the full scoreboard sits beside the photos.
+  $('show').classList.toggle('revealed', !!revealAt);
   $('joinText').textContent = revealAt ? 'Scan to see your answers' : 'Scan to play';
 }
 
@@ -136,8 +138,9 @@ function renderBoard() {
   const list = revealAt ? ranking() : ranking().sort((x, y) => byName(x.name, y.name));
   $('players').textContent = (offline ? '⚠ scoreboard offline · ' : '') +
     `${list.length} player${list.length === 1 ? '' : 's'}`;
-  const rows = revealAt ? list.slice(0, 5) : [];
+  const rows = revealAt ? list.slice(0, 34) : [];
   $('top').replaceChildren(...rows.map(row));
+  $('top').classList.toggle('cols-2', rows.length > 14);
   $('ranking').replaceChildren(...list.map(row));
   $('rankingTitle').textContent = revealAt ? 'Scoreboard' : `${list.length} playing (scores at the reveal)`;
   $('ranking').classList.toggle('hidden-scores', !revealAt);

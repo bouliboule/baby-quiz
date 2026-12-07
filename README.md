@@ -10,7 +10,7 @@ Static site on GitHub Pages. No server of our own, no accounts: guesses reach th
 - **Join QR** (corner of the TV): links to `index.html#<game>`. The game (an id, the photo count and the names, sorted alphabetically) travels in the URL hash, so it never reaches any server.
 - **Phone** (`index.html`): the guest types their name, then taps a number and picks a name. Guesses are kept in the phone's browser (`localStorage`), changeable any time.
 - **Live scoreboard**: each phone posts its latest guesses to a ntfy.sh topic named after the game id (random, 12 characters). The TV listens to that topic, keeps each phone's latest message, and scores it. During the game the TV only shows how many people play; `L` opens the full list.
-- **Reveal**: the host presses `R` on the TV. Names appear under the photos, the top 5 appear under the QR, and `L` shows the full ranking. Guesses sent more than 30 s after the reveal don't count. Ties go to whoever sent their final answers first. The QR now carries the answer key: guests scan it again to see their own answers, and their phone locks.
+- **Reveal**: the host presses `R` on the TV. Names appear under the photos, and the full ranking moves in beside them (up to 34 players, in two columns past 14). `L` still shows it full screen. Guesses sent more than 30 s after the reveal don't count. Ties go to whoever sent their final answers first. The QR now carries the answer key: guests scan it again to see their own answers, and their phone locks.
 
 ### ntfy.sh limits
 
