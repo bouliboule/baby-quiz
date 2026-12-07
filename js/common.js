@@ -5,6 +5,7 @@
 //   id    random game id (phones keep guesses per id; names the ntfy topic)
 //   n     number of photos, numbered 1..n on the TV
 //   names everyone with a photo, sorted alphabetically
+//   t     game name, shown on the TV and the phones ("Work Xmas party")
 //   a     answer key, only in the reveal link: a[i] = index in names of photo i+1
 
 export function encodeGame(game) {

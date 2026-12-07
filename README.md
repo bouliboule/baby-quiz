@@ -6,8 +6,8 @@ Static site on GitHub Pages. No server of our own, no accounts: guesses reach th
 
 ## How it works
 
-- **TV** (`tv.html`, on a laptop plugged into the TV): the host picks the photo files from the laptop. Photos are never uploaded: they stay in that browser. Each file is named after its person (`Marie D.jpg`); the TV numbers the photos in a random order and loops them.
-- **Join QR** (corner of the TV): links to `index.html#<game>`. The game (an id, the photo count and the names, sorted alphabetically) travels in the URL hash, so it never reaches any server.
+- **TV** (`tv.html`, on a laptop plugged into the TV): the host names the game ("Work Xmas party": the TV and the phones show it) and picks the photo files from the laptop. Photos are never uploaded: they stay in that browser. Each file is named after its person (`Marie D.jpg`); the TV numbers the photos in a random order and loops them.
+- **Join QR** (corner of the TV): links to `index.html#<game>`. The game (an id, its name, the photo count and the names, sorted alphabetically) travels in the URL hash, so it never reaches any server.
 - **Phone** (`index.html`): the guest types their name, then taps a number and picks a name. Guesses are kept in the phone's browser (`localStorage`), changeable any time.
 - **Live scoreboard**: each phone posts its latest guesses to a ntfy.sh topic named after the game id (random, 12 characters). The TV listens to that topic, keeps each phone's latest message, and scores it. During the game the TV only shows how many people play; `L` opens the full list.
 - **Reveal**: the host presses `R` on the TV. Names appear under the photos, and the full ranking moves in beside them (up to 34 players, in two columns past 14). `L` still shows it full screen. Guesses sent more than 30 s after the reveal don't count. Ties go to whoever sent their final answers first. The QR now carries the answer key: guests scan it again to see their own answers, and their phone locks.
@@ -23,9 +23,9 @@ The repo and the website hold no photos and no names. Photos stay on the TV lapt
 ## Running the party
 
 1. Name each photo file after its person. Put them in one folder on the laptop.
-2. Open `https://<user>.github.io/baby-quiz/tv.html` on the laptop (it must be the online URL, so the QR points to it). Choose the photos, set seconds per photo, start.
+2. Open `https://<user>.github.io/baby-quiz/tv.html` on the laptop (it must be the online URL, so the QR points to it). Name the game, choose the photos, set seconds per photo, start.
 3. Keys: `Space` pause, `←` `→` previous/next, `F` full screen, `R` reveal, `L` scoreboard.
-4. Reloading the TV page keeps the same game (numbering, scoreboard, reveal), as long as the same photos are picked again. "New game" starts over with new numbers and an empty scoreboard.
+4. Reloading the TV page keeps the same game (numbering, scoreboard, reveal), as long as the same photos are picked again. "Start from scratch" drops it: new numbers, an empty scoreboard, a new name. Use it after a test run, before the party.
 
 Guests must open the reveal link in the same browser they guessed in (scanning with the phone camera both times does this).
 

@@ -2,11 +2,11 @@ import qrcode from '../vendor/qrcode.mjs';
 import { encodeGame, shuffle, randomId, byName, NTFY, topicOf } from './common.js';
 
 const $ = (id) => document.getElementById(id);
-const SAVED = 'babyquiz:tv'; // {id, order, revealAt?}
+const SAVED = 'babyquiz:tv'; // {id, name, order, revealAt?}
 const GRACE = 30; // seconds after the reveal during which guesses still count
 
 let photos = [];      // [{name, url}] in slideshow order: photo #1 is photos[0]
-let game = null;      // {id, n, names}
+let game = null;      // {id, n, names, t}
 let answers = [];     // answers[i] = index in game.names of photo i+1
 let revealAt = 0;     // unix seconds; 0 while answers are hidden
 let current = 0;
@@ -20,7 +20,26 @@ const nameOf = (file) => file.name.replace(/\.[^.]+$/, '').replace(/_/g, ' ').tr
 
 const loadSaved = () => JSON.parse(localStorage.getItem(SAVED) || 'null');
 const storeSaved = () => localStorage.setItem(SAVED, JSON.stringify(
-  { id: game.id, order: photos.map((p) => p.name), revealAt }));
+  { id: game.id, name: game.t, order: photos.map((p) => p.name), revealAt }));
+const gameName = () => $('gameName').value.trim();
+
+// The game this browser ran last: picking the same photos carries it on
+// (numbering, scoreboard, reveal). "Start from scratch" forgets it.
+function showCurrent() {
+  const saved = loadSaved();
+  $('current').hidden = !saved;
+  if (!saved) return;
+  $('currentText').textContent = `Current game: “${saved.name || 'unnamed'}”, ${saved.order.length} photos` +
+    (saved.revealAt ? ', answers revealed' : '') + '. Pick the same photos to carry on.';
+  if (!gameName()) $('gameName').value = saved.name || '';
+}
+showCurrent();
+
+function updateStart() {
+  $('start').disabled = photos.length < 2 || !gameName();
+  $('start').title = !gameName() ? 'Give the game a name first' : '';
+}
+$('gameName').addEventListener('input', updateStart);
 
 $('files').addEventListener('change', (e) => {
   const files = [...e.target.files].filter((f) => f.type.startsWith('image/'));
@@ -38,22 +57,29 @@ $('files').addEventListener('change', (e) => {
   game = { id: same ? saved.id : randomId(), n: photos.length, names };
   answers = photos.map((p) => names.indexOf(p.name));
   revealAt = (same && saved.revealAt) || 0;
-  storeSaved();
 
   $('summary').textContent = `${photos.length} photos: ${names.join(', ')}` +
     (dupes ? ` (${dupes} duplicate name${dupes > 1 ? 's' : ''} ignored)` : '') +
-    (same ? ` · same game as before${revealAt ? ', answers revealed' : ''}` : '');
-  $('start').disabled = photos.length < 2;
-  $('reshuffle').hidden = !same;
+    (same ? ` · same game as before${revealAt ? ', answers revealed' : ''}`
+      : saved ? ' · a new game: it replaces the current one when you start' : '');
+  updateStart();
 });
 
-$('reshuffle').addEventListener('click', () => {
-  if (!confirm('A new game gives new numbers and an empty scoreboard. Guesses already made will not count. Continue?')) return;
+$('reset').addEventListener('click', () => {
+  if (!confirm('Start from scratch? The current game, its numbers and its scoreboard are dropped. Guesses already made will not count.')) return;
   localStorage.removeItem(SAVED);
-  $('files').dispatchEvent(new Event('change'));
+  $('gameName').value = '';
+  showCurrent();
+  if (photos.length) $('files').dispatchEvent(new Event('change'));
+  else updateStart();
+  $('gameName').focus();
 });
 
 $('start').addEventListener('click', () => {
+  game.t = gameName();
+  storeSaved();
+  document.title = `${game.t} · Who was that baby? · TV`;
+  $('title').textContent = game.t;
   $('setup').hidden = true;
   $('show').hidden = false;
   document.documentElement.requestFullscreen?.().catch(() => {});
