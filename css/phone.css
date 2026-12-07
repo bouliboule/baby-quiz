@@ -1,0 +1,41 @@
+:root { color-scheme: dark; --bg: #0e1a14; --card: #1b2b22; --accent: #e8484e; --gold: #f3c969; --ok: #5cc98a; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; background: var(--bg); color: #f5f1e8; font: 16px/1.45 system-ui, -apple-system, sans-serif;
+  padding: env(safe-area-inset-top) 16px calc(24px + env(safe-area-inset-bottom)); }
+[hidden] { display: none !important; }
+header { padding: 18px 0 8px; }
+h1 { margin: 0; font-size: 24px; color: var(--gold); }
+header p { margin: 2px 0 0; opacity: .75; min-height: 1.4em; }
+.big { font-size: 20px; margin-top: 30vh; text-align: center; }
+.hint { opacity: .75; font-size: 14px; }
+
+form#join { display: grid; gap: 16px; }
+label { display: grid; gap: 6px; font-weight: 600; }
+input { font: inherit; padding: 12px; border-radius: 10px; border: 1px solid #fff3; background: #0006; color: inherit; }
+.button { padding: 14px; border: 0; border-radius: 12px; background: var(--accent); color: #fff; font: 600 17px/1 inherit; }
+.link { background: none; border: 0; color: inherit; text-decoration: underline; font: inherit; padding: 12px; opacity: .8; }
+
+.grid { list-style: none; padding: 0; margin: 12px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+.grid button { width: 100%; min-height: 76px; border: 0; border-radius: 12px; background: var(--card); color: inherit;
+  display: grid; align-content: center; gap: 2px; padding: 8px; font: inherit; }
+.grid b { font-size: 22px; }
+.grid span { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grid .empty span { opacity: .4; }
+.grid .filled { outline: 2px solid var(--gold); }
+
+dialog { width: min(92vw, 420px); max-height: 80vh; border: 0; border-radius: 16px; background: var(--card); color: inherit; padding: 16px; }
+dialog::backdrop { background: #000a; }
+dialog h2 { margin: 0 0 12px; font-size: 20px; }
+.names { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.names button { padding: 12px 8px; border: 1px solid #fff2; border-radius: 10px; background: #0003; color: inherit; font: inherit; text-align: left;
+  display: flex; justify-content: space-between; gap: 6px; }
+.names button small { opacity: .5; }
+.names .chosen { border-color: var(--gold); background: #f3c96922; }
+.row { display: flex; justify-content: space-between; margin-top: 8px; }
+
+.score { font: 800 72px/1 system-ui, sans-serif; color: var(--gold); margin-top: 12px; }
+.score small { font-size: 28px; opacity: .7; }
+.review { list-style: none; padding: 0; display: grid; gap: 6px; }
+.review li { display: grid; grid-template-columns: 44px 1fr auto; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--card); }
+.review em { font-style: normal; opacity: .8; }
+.review .ok em { color: var(--ok); opacity: 1; }

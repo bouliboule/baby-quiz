@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e1a14">
+  <title>Who was that baby?</title>
+  <link rel="stylesheet" href="css/phone.css">
+</head>
+<body>
+  <header>
+    <h1>Who was that baby?</h1>
+    <p id="status"></p>
+  </header>
+
+  <main>
+    <section id="noGame" hidden>
+      <p class="big">Scan the QR code on the TV to join.</p>
+    </section>
+
+    <form id="join" hidden>
+      <p>Photos of colleagues as babies loop on the TV. Each has a number: guess who's who, whenever you like. Most right answers wins.</p>
+      <label>Your name <input id="player" autocomplete="name" required maxlength="40"></label>
+      <button class="button">Start guessing</button>
+    </form>
+
+    <section id="board" hidden>
+      <p class="hint">Tap a number when it shows on the TV. Change your mind any time, until the answers are revealed.</p>
+      <ol id="grid" class="grid"></ol>
+    </section>
+
+    <section id="result" hidden>
+      <div class="score"><span id="score"></span><small id="scoreOf"></small></div>
+      <p id="scoreText" class="hint"></p>
+      <ol id="review" class="review"></ol>
+    </section>
+  </main>
+
+  <dialog id="picker">
+    <form method="dialog">
+      <h2 id="pickerTitle"></h2>
+      <div id="names" class="names"></div>
+      <div class="row">
+        <button value="clear" class="link">Clear guess</button>
+        <button value="cancel" class="link">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/phone.js"></script>
+</body>
+</html>
