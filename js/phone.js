@@ -13,6 +13,12 @@ save();
 
 let picking = 0; // photo number being guessed
 
+if (game?.t) {
+  $('gameName').textContent = game.t;
+  $('gameName').hidden = false;
+  document.title = `${game.t} · Who was that baby?`;
+}
+
 function save() {
   if (state) localStorage.setItem(key, JSON.stringify(state));
 }

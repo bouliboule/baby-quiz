@@ -4,6 +4,7 @@ body { margin: 0; background: var(--bg); color: #f5f1e8; font: 16px/1.45 system-
   padding: env(safe-area-inset-top) 16px calc(24px + env(safe-area-inset-bottom)); }
 [hidden] { display: none !important; }
 header { padding: 18px 0 8px; }
+header .eyebrow { margin: 0 0 2px; min-height: 0; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--gold); opacity: .8; }
 h1 { margin: 0; font-size: 24px; color: var(--gold); }
 header p { margin: 2px 0 0; opacity: .75; min-height: 1.4em; }
 .big { font-size: 20px; margin-top: 30vh; text-align: center; }
@@ -14,7 +15,7 @@ a { color: var(--gold); }
 form#join { display: grid; gap: 16px; }
 label { display: grid; gap: 6px; font-weight: 600; }
 input { font: inherit; padding: 12px; border-radius: 10px; border: 1px solid #fff3; background: #0006; color: inherit; }
-.button { padding: 14px; border: 0; border-radius: 12px; background: var(--accent); color: #fff; font: 600 17px/1 inherit; }
+.button { padding: 14px; border: 0; border-radius: 12px; background: var(--accent); color: #fff; font: 600 17px/1 system-ui, -apple-system, sans-serif; }
 .link { background: none; border: 0; color: inherit; text-decoration: underline; font: inherit; padding: 12px; opacity: .8; }
 
 .grid { list-style: none; padding: 0; margin: 12px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }

@@ -11,6 +11,13 @@
     <h1>Who was that baby?</h1>
     <p>Pick the photo files. Name each file after the person: <code>Marie D.jpg</code>.<br>
       Photos stay on this computer: nothing is uploaded.</p>
+    <p id="current" class="current" hidden>
+      <span id="currentText"></span>
+      <button id="reset" class="link">Start from scratch</button>
+    </p>
+    <label class="field">Game name
+      <input id="gameName" class="wide" placeholder="Work Xmas party" maxlength="40" autocomplete="off">
+    </label>
     <label class="button">Choose photos
       <input id="files" type="file" accept="image/*" multiple hidden>
     </label>
@@ -18,10 +25,7 @@
     <label class="field">Seconds per photo
       <input id="seconds" type="number" min="3" max="30" value="7">
     </label>
-    <div class="row">
-      <button id="start" class="button" disabled>Start slideshow</button>
-      <button id="reshuffle" class="link" hidden>New game (new numbers)</button>
-    </div>
+    <button id="start" class="button" disabled>Start slideshow</button>
     <p class="hint">Keys: <kbd>Space</kbd> pause · <kbd>←</kbd> <kbd>→</kbd> previous/next · <kbd>F</kbd> full screen · <kbd>R</kbd> reveal answers · <kbd>L</kbd> scoreboard</p>
     <p class="hint">Phones send their guesses through <a href="https://ntfy.sh">ntfy.sh</a> (free, no account): player names and guessed numbers only, never photos.</p>
   </section>
@@ -32,6 +36,7 @@
     <div id="number" class="number"></div>
     <div id="answer" class="answer" hidden></div>
     <aside class="join">
+      <p id="title" class="title"></p>
       <div id="qr" class="qr"></div>
       <p id="joinText">Scan to play</p>
       <p id="players" class="players"></p>
