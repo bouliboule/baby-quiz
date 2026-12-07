@@ -1,18 +1,26 @@
 import qrcode from '../vendor/qrcode.mjs';
-import { encodeGame, shuffle, randomId, byName } from './common.js';
+import { encodeGame, shuffle, randomId, byName, NTFY, topicOf } from './common.js';
 
 const $ = (id) => document.getElementById(id);
-const SAVED = 'babyquiz:tv';
+const SAVED = 'babyquiz:tv'; // {id, order, revealAt?}
+const GRACE = 30; // seconds after the reveal during which guesses still count
 
 let photos = [];      // [{name, url}] in slideshow order: photo #1 is photos[0]
 let game = null;      // {id, n, names}
+let answers = [];     // answers[i] = index in game.names of photo i+1
+let revealAt = 0;     // unix seconds; 0 while answers are hidden
 let current = 0;
 let timer = null;
 let paused = false;
-let revealed = false;
+let players = new Map(); // pid -> {name, g, time}
+let source = null;
 
 // "marie_d.jpg" -> "marie d"
 const nameOf = (file) => file.name.replace(/\.[^.]+$/, '').replace(/_/g, ' ').trim();
+
+const loadSaved = () => JSON.parse(localStorage.getItem(SAVED) || 'null');
+const storeSaved = () => localStorage.setItem(SAVED, JSON.stringify(
+  { id: game.id, order: photos.map((p) => p.name), revealAt }));
 
 $('files').addEventListener('change', (e) => {
   const files = [...e.target.files].filter((f) => f.type.startsWith('image/'));
@@ -20,26 +28,27 @@ $('files').addEventListener('change', (e) => {
   const dupes = files.length - byNameMap.size;
   const names = [...byNameMap.keys()].sort(byName);
 
-  // Keep the same numbering if the TV page is reloaded with the same photos.
-  const saved = JSON.parse(localStorage.getItem(SAVED) || 'null');
+  // Keep the same game if the TV page is reloaded with the same photos.
+  const saved = loadSaved();
   const same = saved && saved.order.length === names.length &&
     saved.order.every((n) => byNameMap.has(n));
   const order = same ? saved.order : shuffle(names);
-  const id = same ? saved.id : randomId();
-  localStorage.setItem(SAVED, JSON.stringify({ id, order }));
 
   photos = order.map((name) => ({ name, url: URL.createObjectURL(byNameMap.get(name)) }));
-  game = { id, n: photos.length, names };
+  game = { id: same ? saved.id : randomId(), n: photos.length, names };
+  answers = photos.map((p) => names.indexOf(p.name));
+  revealAt = (same && saved.revealAt) || 0;
+  storeSaved();
 
   $('summary').textContent = `${photos.length} photos: ${names.join(', ')}` +
     (dupes ? ` (${dupes} duplicate name${dupes > 1 ? 's' : ''} ignored)` : '') +
-    (same ? ' · same numbering as before' : '');
+    (same ? ` · same game as before${revealAt ? ', answers revealed' : ''}` : '');
   $('start').disabled = photos.length < 2;
   $('reshuffle').hidden = !same;
 });
 
 $('reshuffle').addEventListener('click', () => {
-  if (!confirm('New numbers mean guesses already made on phones will no longer match. Continue?')) return;
+  if (!confirm('A new game gives new numbers and an empty scoreboard. Guesses already made will not count. Continue?')) return;
   localStorage.removeItem(SAVED);
   $('files').dispatchEvent(new Event('change'));
 });
@@ -49,21 +58,11 @@ $('start').addEventListener('click', () => {
   $('show').hidden = false;
   document.documentElement.requestFullscreen?.().catch(() => {});
   drawQr();
+  listen();
   show(0);
 });
 
-function playUrl(withAnswers) {
-  const g = withAnswers ? { ...game, a: photos.map((p) => game.names.indexOf(p.name)) } : game;
-  return new URL('index.html', location.href).href + '#' + encodeGame(g);
-}
-
-function drawQr() {
-  const qr = qrcode(0, 'L');
-  qr.addData(playUrl(revealed));
-  qr.make();
-  $('qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
-  $('joinText').textContent = revealed ? 'Scan to see your score' : 'Scan to play';
-}
+// Slideshow
 
 function show(i) {
   current = (i + photos.length) % photos.length;
@@ -72,7 +71,7 @@ function show(i) {
   $('backdrop').style.backgroundImage = `url("${p.url}")`;
   $('number').textContent = `#${current + 1}`;
   $('answer').textContent = p.name;
-  $('answer').hidden = !revealed;
+  $('answer').hidden = !revealAt;
   restartTimer();
 }
 
@@ -90,17 +89,88 @@ function restartTimer() {
   timer = setTimeout(() => show(current + 1), ms);
 }
 
+function playUrl() {
+  const g = revealAt ? { ...game, a: answers } : game;
+  return new URL('index.html', location.href).href + '#' + encodeGame(g);
+}
+
+function drawQr() {
+  const qr = qrcode(0, 'L');
+  qr.addData(playUrl());
+  qr.make();
+  $('qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+  $('joinText').textContent = revealAt ? 'Scan to see your answers' : 'Scan to play';
+}
+
+// Scoreboard: every message on the game's ntfy topic is one phone's latest
+// guesses. since=all replays the topic (kept 12 h), so a reload loses nothing.
+
+function listen() {
+  source?.close();
+  players = new Map();
+  source = new EventSource(`${NTFY}/${topicOf(game.id)}/sse?since=all`);
+  source.onopen = renderBoard;
+  source.onerror = renderBoard;
+  source.onmessage = (e) => {
+    let m, p;
+    try { m = JSON.parse(e.data); p = JSON.parse(m.message); } catch { return; }
+    if (m.event !== 'message' || !p.pid || !Array.isArray(p.g)) return;
+    if (revealAt && m.time > revealAt + GRACE) return; // too late to count
+    const prev = players.get(p.pid);
+    if (prev && prev.time > m.time) return;
+    players.set(p.pid, { name: String(p.name || '?').slice(0, 40), g: p.g, time: m.time });
+    renderBoard();
+  };
+}
+
+function ranking() {
+  return [...players.values()]
+    .map((p) => ({ ...p, score: answers.filter((a, i) => p.g[i] === a).length }))
+    // Ties: whoever sent their final answers first.
+    .sort((x, y) => y.score - x.score || x.time - y.time);
+}
+
+function renderBoard() {
+  const offline = source?.readyState !== EventSource.OPEN;
+  // Before the reveal, list players by name: the order must not hint at scores.
+  const list = revealAt ? ranking() : ranking().sort((x, y) => byName(x.name, y.name));
+  $('players').textContent = (offline ? '⚠ scoreboard offline · ' : '') +
+    `${list.length} player${list.length === 1 ? '' : 's'}`;
+  const rows = revealAt ? list.slice(0, 5) : [];
+  $('top').replaceChildren(...rows.map(row));
+  $('ranking').replaceChildren(...list.map(row));
+  $('rankingTitle').textContent = revealAt ? 'Scoreboard' : `${list.length} playing (scores at the reveal)`;
+  $('ranking').classList.toggle('hidden-scores', !revealAt);
+}
+
+function row(p) {
+  const li = document.createElement('li');
+  li.innerHTML = '<span></span><b></b>';
+  li.querySelector('span').textContent = p.name;
+  li.querySelector('b').textContent = `${p.score}/${game.n}`;
+  return li;
+}
+
+// Keys
+
 document.addEventListener('keydown', (e) => {
   if ($('show').hidden) return;
   if (e.key === ' ') { paused = !paused; restartTimer(); }
   else if (e.key === 'ArrowRight') show(current + 1);
   else if (e.key === 'ArrowLeft') show(current - 1);
   else if (e.key === 'f' || e.key === 'F') document.documentElement.requestFullscreen?.();
-  else if (e.key === 'r' || e.key === 'R') {
-    if (!revealed && !confirm('Reveal the answers on screen and in the QR code?')) return;
-    revealed = !revealed;
-    drawQr();
-    $('answer').hidden = !revealed;
-  } else return;
+  else if (e.key === 'l' || e.key === 'L') $('board').hidden = !$('board').hidden;
+  else if (e.key === 'r' || e.key === 'R') toggleReveal();
+  else return;
   e.preventDefault();
 });
+
+function toggleReveal() {
+  if (!revealAt && !confirm('Reveal the answers? Guesses sent from now on no longer count.')) return;
+  if (revealAt && !confirm('Hide the answers again? Guesses will count again until the next reveal.')) return;
+  revealAt = revealAt ? 0 : Math.floor(Date.now() / 1000);
+  storeSaved();
+  drawQr();
+  $('answer').hidden = !revealAt;
+  listen(); // rescore from the start with the new cutoff
+}

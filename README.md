@@ -1,26 +1,31 @@
 # Who was that baby?
 
-A party quiz. Baby photos of colleagues loop on a TV, each with a number. Guests scan a QR code and, whenever they like, guess on their phone who each number is. At the end the host reveals the answers and every phone shows its own score.
+A party quiz. Baby photos of colleagues loop on a TV, each with a number. Guests scan a QR code and, whenever they like, guess on their phone who each number is. At the end the host reveals the answers: the TV shows the scoreboard, each phone shows its own answers.
 
-Static site, no server, no accounts. Hosted on GitHub Pages.
+Static site on GitHub Pages. No server of our own, no accounts: guesses reach the TV through [ntfy.sh](https://ntfy.sh), a free public messaging service.
 
 ## How it works
 
 - **TV** (`tv.html`, on a laptop plugged into the TV): the host picks the photo files from the laptop. Photos are never uploaded: they stay in that browser. Each file is named after its person (`Marie D.jpg`); the TV numbers the photos in a random order and loops them.
 - **Join QR** (corner of the TV): links to `index.html#<game>`. The game (an id, the photo count and the names, sorted alphabetically) travels in the URL hash, so it never reaches any server.
 - **Phone** (`index.html`): the guest types their name, then taps a number and picks a name. Guesses are kept in the phone's browser (`localStorage`), changeable any time.
-- **Reveal**: the host presses `R` on the TV. Names appear under the photos and the QR now carries the answer key. Guests scan it again: their phone scores their guesses, locks them, and shows the score. Highest score wins; guests show their screen to the host.
+- **Live scoreboard**: each phone posts its latest guesses to a ntfy.sh topic named after the game id (random, 12 characters). The TV listens to that topic, keeps each phone's latest message, and scores it. During the game the TV only shows how many people play; `L` opens the full list.
+- **Reveal**: the host presses `R` on the TV. Names appear under the photos, the top 5 appear under the QR, and `L` shows the full ranking. Guesses sent more than 30 s after the reveal don't count. Ties go to whoever sent their final answers first. The QR now carries the answer key: guests scan it again to see their own answers, and their phone locks.
+
+### ntfy.sh limits
+
+ntfy.sh allows 250 messages a day **per IP address**, and all phones on the office Wi-Fi share one. So a phone sends only after 20 s without changes, when it is locked or switched away from, and right after joining. Its status line says whether the TV has its latest guesses. If the limit is hit, phones retry every 2 minutes; guests on mobile data have their own allowance. Messages stay on ntfy.sh for 12 hours, so the TV can be reloaded without losing the scoreboard.
 
 ## Privacy
 
-The repo and the website hold no photos and no names. Photos stay on the TV laptop; names exist only in the QR codes shown at the party.
+The repo and the website hold no photos and no names. Photos stay on the TV laptop; colleagues' names exist only in the QR codes shown at the party. ntfy.sh receives each player's name and their guesses as numbers (never the names guessed), on a topic only the QR code reveals; anyone who knows the topic could read it. Messages expire after 12 hours.
 
 ## Running the party
 
 1. Name each photo file after its person. Put them in one folder on the laptop.
 2. Open `https://<user>.github.io/baby-quiz/tv.html` on the laptop (it must be the online URL, so the QR points to it). Choose the photos, set seconds per photo, start.
-3. Keys: `Space` pause, `←` `→` previous/next, `F` full screen, `R` reveal.
-4. Reloading the TV page keeps the same numbering, as long as the same photos are picked again.
+3. Keys: `Space` pause, `←` `→` previous/next, `F` full screen, `R` reveal, `L` scoreboard.
+4. Reloading the TV page keeps the same game (numbering, scoreboard, reveal), as long as the same photos are picked again. "New game" starts over with new numbers and an empty scoreboard.
 
 Guests must open the reveal link in the same browser they guessed in (scanning with the phone camera both times does this).
 
