@@ -1,0 +1,9 @@
+.DS_Store
+# Never publish photos of colleagues
+*.jpg
+*.jpeg
+*.png
+*.heic
+*.webp
+*.gif
+photos/
