@@ -101,17 +101,22 @@ function renderResult() {
   $('result').hidden = false;
 }
 
+// Guesses go to the TV only once every photo has one: a player shows up on
+// the scoreboard when they have finished, and half-done sets cost no message.
+const complete = () => Object.keys(state.guesses).length === game.n;
+
 function renderStatus() {
   if (!game || state.answers || !state.player) return;
   const done = Object.keys(state.guesses).length;
-  const sync = retryAt > Date.now() ? 'not sent, retrying soon'
+  const sync = !complete() ? (state.sentVersion ? 'guess them all to send your changes' : 'guess them all to send')
+    : retryAt > Date.now() ? 'not sent, retrying soon'
     : state.version === state.sentVersion ? 'sent to the TV ✓' : 'sending soon…';
   $('status').textContent = `${state.player} · ${done} of ${game.n} guessed · ${sync}`;
 }
 
 // Sending: ntfy.sh allows 250 messages a day per IP, shared by every phone on
-// the office Wi-Fi. So a phone sends only after 20 s without changes, or when
-// it is locked or switched away from.
+// the office Wi-Fi. So a phone sends only complete sets of guesses, after 20 s
+// without changes, or when it is locked or switched away from.
 let syncTimer = null;
 let sending = false;
 let retryAt = 0;
@@ -129,7 +134,7 @@ function scheduleSync(delay) {
 }
 
 async function sync(keepalive = false) {
-  if (!game || !state.player || sending || state.version === state.sentVersion) return;
+  if (!game || !state.player || sending || state.version === state.sentVersion || !complete()) return;
   if (Date.now() < retryAt) return scheduleSync(0);
   sending = true;
   const version = state.version;
