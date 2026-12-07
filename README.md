@@ -35,6 +35,6 @@ Guests must open the reveal link in the same browser they guessed in (scanning w
 python3 -m http.server 8765
 ```
 
-Then open http://localhost:8765/tv.html. No build step.
+Then open http://localhost:8765/tv.html. No build step. To test, pick the stick-figure photos in `test-photos/` (made locally, ignored by git like every image).
 
 `vendor/qrcode.mjs` is [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4 (MIT), vendored to draw the QR codes without a network call.
