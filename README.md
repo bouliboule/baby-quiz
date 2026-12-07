@@ -6,7 +6,7 @@ Static site on GitHub Pages. No server of our own, no accounts: guesses reach th
 
 ## How it works
 
-- **TV** (`tv.html`, on a laptop plugged into the TV): the host names the game ("Work Xmas party": the TV and the phones show it) and picks the photo files from the laptop. Photos are never uploaded: they stay in that browser. Each file is named after its person (`Marie D.jpg`); the TV numbers the photos in a random order and loops them.
+- **TV** (`tv.html`, on a laptop plugged into the TV): the host names the game ("Work Xmas party": the TV and the phones show it) and picks the photo files from the laptop. Photos are never uploaded: they stay in that browser. Each file is named after its person, and that name is shown with a capital first letter (`alex.jpg` is "Alex", `marie_d.jpg` is "Marie D"); the TV numbers the photos in a random order and loops them.
 - **Join QR** (corner of the TV): links to `index.html#<game>`. The game (an id, its name, the photo count and the names, sorted alphabetically) travels in the URL hash, so it never reaches any server.
 - **Phone** (`index.html`): the guest types their name, then taps a number and picks a name. Guesses are kept in the phone's browser (`localStorage`), changeable any time.
 - **Live scoreboard**: each phone posts its latest guesses to a ntfy.sh topic named after the game id (random, 12 characters). The TV listens to that topic, keeps each phone's latest message, and scores it. During the game the TV only shows how many people play; `L` opens the full list.

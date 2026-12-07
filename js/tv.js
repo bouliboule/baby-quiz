@@ -15,8 +15,10 @@ let paused = false;
 let players = new Map(); // pid -> {name, g, time}
 let source = null;
 
-// "marie_d.jpg" -> "marie d"
-const nameOf = (file) => file.name.replace(/\.[^.]+$/, '').replace(/_/g, ' ').trim();
+// The file name is the name shown: "alex.jpg" -> "Alex", "marie_d.jpg" -> "Marie D".
+// Each word gets a capital first letter; the rest is kept as typed.
+const nameOf = (file) => file.name.replace(/\.[^.]+$/, '').replace(/_/g, ' ').trim()
+  .replace(/(^|[\s-])(\p{L})/gu, (_, sep, c) => sep + c.toLocaleUpperCase());
 
 const loadSaved = () => JSON.parse(localStorage.getItem(SAVED) || 'null');
 const storeSaved = () => localStorage.setItem(SAVED, JSON.stringify(
