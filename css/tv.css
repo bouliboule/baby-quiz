@@ -32,3 +32,18 @@ kbd { border: 1px solid #fff5; border-radius: 4px; padding: 1px 6px; font-size: 
 .qr svg { display: block; width: 100%; height: auto; }
 .progress { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: #fff2; }
 .progress div { height: 100%; width: 0; background: var(--accent); }
+
+.setup a { color: inherit; }
+.players { margin: 10px 0 0; font-weight: 500; opacity: .8; }
+.top { list-style: none; counter-reset: rank; padding: 0; margin: 12px 0 0; text-align: left; font-size: 2.2vh; }
+.top li, .ranking li { counter-increment: rank; display: flex; gap: .6em; padding: .25em 0; border-bottom: 1px solid #fff2; }
+.top li::before, .ranking li::before { content: counter(rank) "."; opacity: .6; min-width: 1.6em; }
+.top span, .ranking span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top b, .ranking b { color: var(--gold); }
+
+.board { position: absolute; inset: 0; background: #0e1a14f2; padding: 6vh 8vw; overflow: hidden; }
+.board h2 { margin: 0 0 3vh; font-size: 6vh; color: var(--gold); }
+.ranking { list-style: none; counter-reset: rank; padding: 0; margin: 0; columns: 2; column-gap: 6vw; font-size: 3.6vh; }
+.ranking li { break-inside: avoid; }
+.ranking li:nth-child(-n+3) { font-weight: 700; font-size: 1.2em; }
+.ranking.hidden-scores b, .ranking.hidden-scores li::before { display: none; }

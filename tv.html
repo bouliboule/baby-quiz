@@ -22,7 +22,8 @@
       <button id="start" class="button" disabled>Start slideshow</button>
       <button id="reshuffle" class="link" hidden>New game (new numbers)</button>
     </div>
-    <p class="hint">Keys: <kbd>Space</kbd> pause · <kbd>←</kbd> <kbd>→</kbd> previous/next · <kbd>F</kbd> full screen · <kbd>R</kbd> reveal answers</p>
+    <p class="hint">Keys: <kbd>Space</kbd> pause · <kbd>←</kbd> <kbd>→</kbd> previous/next · <kbd>F</kbd> full screen · <kbd>R</kbd> reveal answers · <kbd>L</kbd> scoreboard</p>
+    <p class="hint">Phones send their guesses through <a href="https://ntfy.sh">ntfy.sh</a> (free, no account): player names and guessed numbers only, never photos.</p>
   </section>
 
   <section id="show" class="show" hidden>
@@ -33,7 +34,13 @@
     <aside class="join">
       <div id="qr" class="qr"></div>
       <p id="joinText">Scan to play</p>
+      <p id="players" class="players"></p>
+      <ol id="top" class="top"></ol>
     </aside>
+    <section id="board" class="board" hidden>
+      <h2 id="rankingTitle"></h2>
+      <ol id="ranking" class="ranking"></ol>
+    </section>
     <div class="progress"><div id="bar"></div></div>
   </section>
 
