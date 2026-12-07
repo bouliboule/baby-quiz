@@ -164,13 +164,14 @@ function renderBoard() {
   const offline = source?.readyState !== EventSource.OPEN;
   // Before the reveal, list players by name: the order must not hint at scores.
   const list = revealAt ? ranking() : ranking().sort((x, y) => byName(x.name, y.name));
-  $('players').textContent = (offline ? '⚠ scoreboard offline · ' : '') +
-    `${list.length} player${list.length === 1 ? '' : 's'}`;
+  // Phones send only once every photo has a guess (see phone.js).
+  $('players').textContent = (offline ? '⚠ scoreboard offline · ' : '') + (revealAt
+    ? `${list.length} player${list.length === 1 ? '' : 's'}` : `${list.length} finished`);
   const rows = revealAt ? list.slice(0, 34) : [];
   $('top').replaceChildren(...rows.map(row));
   $('top').classList.toggle('cols-2', rows.length > 14);
   $('ranking').replaceChildren(...list.map(row));
-  $('rankingTitle').textContent = revealAt ? 'Scoreboard' : `${list.length} playing (scores at the reveal)`;
+  $('rankingTitle').textContent = revealAt ? 'Scoreboard' : `${list.length} finished (scores at the reveal)`;
   $('ranking').classList.toggle('hidden-scores', !revealAt);
 }
 
