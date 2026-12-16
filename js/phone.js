@@ -2,7 +2,7 @@ import { decodeGame, NTFY, topicOf, randomId } from './common.js';
 
 const $ = (id) => document.getElementById(id);
 
-const game = decodeGame(location.hash.slice(1));
+const game = await decodeGame(location.hash.slice(1));
 const key = game && `babyquiz:${game.id}`;
 // {pid, player, guesses: [{photoNumber: nameIndex}] per round, version, sentVersion, answers: [answer key or null] per round}
 // version counts changes; the TV has them all once sentVersion catches up.
@@ -46,7 +46,13 @@ function save() {
 
 function render() {
   for (const id of ['noGame', 'join', 'tabs', 'board', 'result']) $(id).hidden = true;
-  if (!game) { $('noGame').hidden = false; return; }
+  if (!game) {
+    // Packed links need DecompressionStream (iOS 16.4, Chrome 80 and later).
+    if (location.hash.length > 1 && typeof DecompressionStream === 'undefined')
+      $('noGame').querySelector('.big').textContent = 'This browser is too old for the quiz: update it, or try another phone.';
+    $('noGame').hidden = false;
+    return;
+  }
   if (!state.player && !locked(tab)) { $('join').hidden = false; $('player').focus(); return; }
 
   $('title').textContent = rounds[tab].t;

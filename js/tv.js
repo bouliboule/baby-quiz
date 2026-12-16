@@ -9,11 +9,11 @@ const GRACE = 30; // seconds after a round's reveal during which its guesses sti
 // Round titles the host typed are kept in this browser.
 const TITLES = 'babyquiz:tv-titles';
 const titles = JSON.parse(localStorage.getItem(TITLES) || '[]');
-const slots = ROUNDS.map((t, k) => ({ t: titles[k] || t, urls: new Map(), dupes: 0 })); // urls: name -> object URL
+const slots = ROUNDS.map((t, k) => ({ k, t: titles[k] || t, urls: new Map(), dupes: 0 })); // urls: name -> object URL
 
 let rounds = [];      // rounds played, in order: [{t, photos: [{name, url}], names, answers}]
                       // photo #1 is photos[0]; answers[i] = index in names of photo i+1
-let game = null;      // {id, t, r: [{t, n, names}]}
+let game = null;      // {id, t, r: [{k, t, n, names}]}, as in common.js
 let revealAt = [];    // revealAt[r]: unix seconds; 0 while round r's answers are hidden
 let cur = 0;          // round on screen
 let current = 0;      // photo on screen
@@ -98,10 +98,10 @@ function prepare() {
   rounds = used.map((s, r) => {
     const names = [...s.urls.keys()].sort(byName);
     const order = same ? saved.rounds[r].order : shuffle(names);
-    return { t: s.t, names, photos: order.map((name) => ({ name, url: s.urls.get(name) })),
+    return { k: s.k, t: s.t, names, photos: order.map((name) => ({ name, url: s.urls.get(name) })),
       answers: order.map((name) => names.indexOf(name)) };
   });
-  game = used.length ? { id: same ? saved.id : randomId(), r: rounds.map(({ t, names }) => ({ t, n: names.length, names })) } : null;
+  game = used.length ? { id: same ? saved.id : randomId(), r: rounds.map(({ k, t, names }) => ({ k, t, n: names.length, names })) } : null;
   revealAt = rounds.map((_, r) => (same && saved.revealAt[r]) || 0);
   cur = same ? Math.min(saved.cur || 0, rounds.length - 1) : 0;
 
@@ -130,7 +130,7 @@ $('reset').addEventListener('click', () => {
 $('start').addEventListener('click', () => {
   game.t = gameName();
   // Round titles may have changed since the photos were picked.
-  rounds.forEach((r, k) => { r.t = slots.filter((s) => s.urls.size >= 2)[k].t; game.r[k].t = r.t; });
+  rounds.forEach((r, k) => { r.t = slots[r.k].t; game.r[k].t = r.t; });
   storeSaved();
   document.title = `${game.t} · Who was that baby? · TV`;
   $('title').textContent = game.t;
@@ -179,19 +179,23 @@ function restartTimer() {
 }
 
 // The QR carries the answer keys of the rounds revealed so far.
-function playUrl() {
+async function playUrl() {
   const g = revealAt.some(Boolean) ? { ...game, a: rounds.map((r, k) => (revealAt[k] ? r.answers : null)) } : game;
-  return new URL('index.html', location.href).href + '#' + encodeGame(g);
+  return new URL('index.html', location.href).href + '#' + await encodeGame(g);
 }
 
-function drawQr() {
-  const qr = qrcode(0, 'L');
-  qr.addData(playUrl());
-  qr.make();
-  $('qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+let qrDraws = 0;
+async function drawQr() {
   // After the reveal the full scoreboard sits beside the photos.
   $('show').classList.toggle('revealed', !!revealAt[cur]);
   $('joinText').textContent = revealAt[cur] ? 'Scan to see your answers' : 'Scan to play';
+  const draw = ++qrDraws;
+  const url = await playUrl();
+  if (draw !== qrDraws) return; // a newer QR is on its way
+  const qr = qrcode(0, 'L');
+  qr.addData(url);
+  qr.make();
+  $('qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
 }
 
 // Scoreboard: every message on the game's ntfy topic is one phone's latest
