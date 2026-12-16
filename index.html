@@ -10,7 +10,7 @@
 <body>
   <header>
     <p id="gameName" class="eyebrow" hidden></p>
-    <h1>Who was that baby?</h1>
+    <h1 id="title">Who was that baby?</h1>
     <p id="status"></p>
   </header>
 
@@ -21,13 +21,15 @@
     </section>
 
     <form id="join" hidden>
-      <p>Photos of colleagues as babies loop on the TV. Each has a number: guess who's who, whenever you like. Most right answers wins.</p>
+      <p>Photos of colleagues loop on the TV, round by round. Each has a number: guess whose it is, whenever you like. Most right answers wins.</p>
       <label>Your name <input id="player" autocomplete="name" required maxlength="40"></label>
       <button class="button">Start guessing</button>
     </form>
 
+    <nav id="tabs" class="tabs" hidden></nav>
+
     <section id="board" hidden>
-      <p class="hint">Tap a number when it shows on the TV. Your answers go to the TV once every number has a guess. Change your mind any time, until the answers are revealed.</p>
+      <p class="hint">Tap a number when it shows on the TV. Your answers go to the TV once every number of the round has a guess. Change your mind any time, until the answers are revealed.</p>
       <ol id="grid" class="grid"></ol>
     </section>
 

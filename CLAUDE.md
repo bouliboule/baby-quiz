@@ -1,6 +1,6 @@
 # baby-quiz
 
-Party quiz: baby photos loop on a TV, guests guess on their phones. Static site for GitHub Pages; README.md explains the design.
+Party quiz in up to three rounds (baby photos, desks, favourite snacks): photos loop on a TV, guests guess whose each is on their phones; points add up over the rounds. Static site for GitHub Pages; README.md explains the design.
 
 - No backend of our own, no build, no dependencies beyond `vendor/qrcode.mjs`. Plain ES modules.
 - Live scoreboard through ntfy.sh (no account; 250 messages/day per IP, shared by phones on one Wi-Fi). Keep phone sends rare; see `js/phone.js` and the README.

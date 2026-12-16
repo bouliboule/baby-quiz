@@ -106,4 +106,13 @@ dialog h2 { margin: 0 0 14px; font: italic 900 24px/1.1 "Arial Black", "Helvetic
 .review .ok em { color: var(--ok); text-shadow: 0 0 10px #6dffb088; }
 .review .ko em { color: var(--ko); }
 
+
+/* Round tabs */
+.tabs { display: flex; gap: 8px; margin: 8px 0 4px; }
+.tabs button { flex: 1; display: grid; gap: 2px; padding: 9px 6px; border: 1px solid #ffffff44; border-radius: 18px; color: inherit; font: inherit;
+  background: var(--glass); box-shadow: inset 0 1px 0 #ffffff55, 0 3px 8px #0006; }
+.tabs b { font-style: italic; }
+.tabs small { font-size: 11px; opacity: .75; }
+.tabs .chosen { color: var(--navy); border-color: #fff; background: var(--iris); box-shadow: inset 0 1px 0 #fff, 0 0 16px #b69bffaa; }
+
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
