@@ -6,12 +6,16 @@ const SAVED = 'babyquiz:tv'; // {id, name, rounds: [{order}], revealAt: [], cur}
 const GRACE = 30; // seconds after a round's reveal during which its guesses still count
 
 // Setup: one slot per round in ROUNDS, filled from a folder of photos.
-// Round titles the host typed are kept in this browser.
+// Round titles and seconds per photo the host typed are kept in this browser.
 const TITLES = 'babyquiz:tv-titles';
+const SECONDS = 'babyquiz:tv-seconds';
+const DEFAULT_SECONDS = 7;
 const titles = JSON.parse(localStorage.getItem(TITLES) || '[]');
-const slots = ROUNDS.map((t, k) => ({ k, t: titles[k] || t, urls: new Map(), dupes: 0 })); // urls: name -> object URL
+const seconds = JSON.parse(localStorage.getItem(SECONDS) || '[]');
+const slots = ROUNDS.map((t, k) => ({ k, t: titles[k] || t, s: seconds[k] || DEFAULT_SECONDS, urls: new Map(), dupes: 0 })); // urls: name -> object URL
+const clampSeconds = (v) => Math.min(60, Math.max(3, Math.round(Number(v)) || DEFAULT_SECONDS));
 
-let rounds = [];      // rounds played, in order: [{t, photos: [{name, url}], names, answers}]
+let rounds = [];      // rounds played, in order: [{t, s, photos: [{name, url}], names, answers}]
                       // photo #1 is photos[0]; answers[i] = index in names of photo i+1
 let game = null;      // {id, t, r: [{k, t, n, names}]}, as in common.js
 let revealAt = [];    // revealAt[r]: unix seconds; 0 while round r's answers are hidden
@@ -60,6 +64,7 @@ $('rounds').replaceChildren(...slots.map((slot, k) => {
   box.innerHTML = `<legend>Round ${k + 1}</legend>
     <input class="round-name" maxlength="40" autocomplete="off">
     <label class="button small">Choose folder<input type="file" accept="image/*" webkitdirectory multiple hidden></label>
+    <label class="field seconds">Seconds per photo <input class="round-seconds" type="number" min="3" max="60" step="1"></label>
     <p class="summary"></p>`;
   const title = box.querySelector('.round-name');
   title.value = slot.t;
@@ -67,6 +72,12 @@ $('rounds').replaceChildren(...slots.map((slot, k) => {
   title.addEventListener('input', () => {
     slot.t = title.value.trim() || ROUNDS[k];
     localStorage.setItem(TITLES, JSON.stringify(slots.map((s) => s.t)));
+  });
+  const secs = box.querySelector('.round-seconds');
+  secs.value = slot.s;
+  secs.addEventListener('change', () => {
+    slot.s = secs.value = clampSeconds(secs.value);
+    localStorage.setItem(SECONDS, JSON.stringify(slots.map((s) => s.s)));
   });
   box.querySelector('input[type=file]').addEventListener('change', (e) => {
     // Only the folder's own photos, not those in folders inside it.
@@ -129,8 +140,8 @@ $('reset').addEventListener('click', () => {
 
 $('start').addEventListener('click', () => {
   game.t = gameName();
-  // Round titles may have changed since the photos were picked.
-  rounds.forEach((r, k) => { r.t = slots[r.k].t; game.r[k].t = r.t; });
+  // Round titles and seconds may have changed since the photos were picked.
+  rounds.forEach((r, k) => { r.t = slots[r.k].t; r.s = slots[r.k].s; game.r[k].t = r.t; });
   storeSaved();
   document.title = `${game.t} · Who was that baby? · TV`;
   $('title').textContent = game.t;
@@ -170,7 +181,7 @@ function restartTimer() {
   bar.style.transition = 'none';
   bar.style.width = '0%';
   if (paused) return;
-  const ms = Math.max(3, Number($('seconds').value) || 7) * 1000;
+  const ms = rounds[cur].s * 1000;
   requestAnimationFrame(() => requestAnimationFrame(() => {
     bar.style.transition = `width ${ms}ms linear`;
     bar.style.width = '100%';
