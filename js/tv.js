@@ -1,5 +1,5 @@
 import qrcode from '../vendor/qrcode.mjs';
-import { encodeGame, shuffle, randomId, byName, NTFY, topicOf, ROUNDS } from './common.js';
+import { encodeGame, shuffle, randomId, byName, RELAY, topicOf, ROUNDS } from './common.js';
 
 const $ = (id) => document.getElementById(id);
 const SAVED = 'babyquiz:tv'; // {id, name, rounds: [{order}], revealAt: [], cur, left: []}
@@ -33,7 +33,8 @@ let timer = null;
 let paused = false;
 let entries = [];     // entries[r]: pid -> {g, time}, the latest complete guesses for round r that count
 let playerNames = new Map(); // pid -> name
-let source = null;
+let polls = 0;        // counts listen() calls: an older polling loop stops
+let online = false;   // whether the last read from the relay worked
 
 // The file name is the name shown: "alex.jpg" -> "Alex", "marie_d.jpg" -> "Marie D".
 // Each word gets a capital first letter; the rest is kept as typed.
@@ -273,36 +274,52 @@ async function drawQr() {
   $('qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
 }
 
-// Scoreboard: every message on the game's ntfy topic is one phone's latest
-// guesses for every round. since=all replays the topic (kept 12 h), so a
-// reload loses nothing. A round counts a phone's guesses only once they are
-// complete, and only up to GRACE seconds after that round's reveal.
+// Scoreboard: every message the relay keeps for the game is one phone's latest
+// guesses for every round. The TV reads them all from the start (kept 12 h),
+// so a reload loses nothing, then every POLL ms the new ones. A round counts a
+// phone's guesses only once they are complete, and only up to GRACE seconds
+// after that round's reveal.
+const POLL = 3000;
 
-function listen() {
-  source?.close();
+async function listen() {
+  const run = ++polls;
   entries = rounds.map(() => new Map());
   playerNames = new Map();
-  source = new EventSource(`${NTFY}/${topicOf(game.id)}/sse?since=all`);
-  source.onopen = renderBoard;
-  source.onerror = renderBoard;
-  source.onmessage = (e) => {
-    let m, p;
-    try { m = JSON.parse(e.data); p = JSON.parse(m.message); } catch { return; }
-    if (m.event !== 'message' || !p.pid || !Array.isArray(p.g)) return;
-    const g = Array.isArray(p.g[0]) ? p.g : [p.g]; // sent before rounds existed: one round
-    let used = false;
-    rounds.forEach((round, r) => {
-      const gr = g[r];
-      if (!Array.isArray(gr) || gr.length !== round.photos.length || gr.some((x) => !(x >= 0))) return;
-      if (revealAt[r] && m.time > revealAt[r] + GRACE) return; // too late to count
-      const prev = entries[r].get(p.pid);
-      if (prev && prev.time > m.time) return;
-      entries[r].set(p.pid, { g: gr, time: m.time });
-      used = true;
-    });
-    if (used) playerNames.set(p.pid, String(p.name || '?').slice(0, 40));
+  let since = 0;
+  while (run === polls) {
+    try {
+      const r = await fetch(`${RELAY}/${topicOf(game.id)}?since=${since}`, { cache: 'no-store' });
+      if (!r.ok) throw new Error(r.status);
+      const list = await r.json();
+      if (run !== polls) return;
+      for (const m of list) { since = Math.max(since, m.id); receive(m); }
+      online = true;
+      if (list.length === 500) continue; // more to read
+    } catch {
+      online = false;
+    }
     renderBoard();
-  };
+    await new Promise((done) => setTimeout(done, POLL));
+  }
+}
+
+// m: {id, time, message}, time in unix seconds.
+function receive(m) {
+  let p;
+  try { p = JSON.parse(m.message); } catch { return; }
+  if (!p.pid || !Array.isArray(p.g)) return;
+  const g = Array.isArray(p.g[0]) ? p.g : [p.g]; // sent before rounds existed: one round
+  let used = false;
+  rounds.forEach((round, r) => {
+    const gr = g[r];
+    if (!Array.isArray(gr) || gr.length !== round.photos.length || gr.some((x) => !(x >= 0))) return;
+    if (revealAt[r] && m.time > revealAt[r] + GRACE) return; // too late to count
+    const prev = entries[r].get(p.pid);
+    if (prev && prev.time > m.time) return;
+    entries[r].set(p.pid, { g: gr, time: m.time });
+    used = true;
+  });
+  if (used) playerNames.set(p.pid, String(p.name || '?').slice(0, 40));
 }
 
 const revealed = () => rounds.map((_, r) => r).filter((r) => revealAt[r]);
@@ -323,7 +340,7 @@ function ranking() {
 
 function renderBoard() {
   if (!game) return;
-  const offline = source?.readyState !== EventSource.OPEN;
+  const offline = !online;
   const shown = !!revealAt[cur];
   const max = revealed().reduce((s, r) => s + rounds[r].photos.length, 0);
   // Before the reveal, list who finished this round by name: the order must not hint at scores.

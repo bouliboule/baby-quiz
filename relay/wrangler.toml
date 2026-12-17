@@ -1,0 +1,9 @@
+# Deploy with: npx wrangler deploy (from this folder). See relay/README.md.
+name = "baby-quiz-relay"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "baby-quiz"
+database_id = "f4f64fbf-a3e9-46b7-86d2-5558c29307be"
