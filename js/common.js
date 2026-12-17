@@ -2,7 +2,7 @@
 //
 // A game travels in the URL hash, never to a server. In the pages it reads
 //   {id, t, r, a?}
-//   id    random game id (phones keep guesses per id; names the ntfy topic)
+//   id    random game id (phones keep guesses per id; names its relay topic)
 //   t     game name, shown on the TV and the phones ("Work Xmas party")
 //   r     rounds, played in order: [{k, t, n, names}]
 //           k     which of ROUNDS it is (0 babies, 1 desks, 2 snacks)
@@ -70,20 +70,17 @@ export function shuffle(list) {
   return a;
 }
 
-// Unguessable: the game id also names the public ntfy.sh topic.
+// Unguessable: the game id also names the game's topic on the relay.
 export function randomId(length = 12) {
   const chars = 'abcdefghijkmnpqrstuvwxyz23456789';
   return Array.from(crypto.getRandomValues(new Uint8Array(length)), (b) => chars[b % chars.length]).join('');
 }
 
-// Live scoreboard: phones publish their guesses to a ntfy.sh topic, the TV
-// subscribes and scores them. Messages: {pid, name, g} where
-// g[r][i] = name index guessed for photo i+1 of round r, or -1.
-// ntfy.sh blocks publishing from web pages, so phones post through RELAY, a
-// Cloudflare Worker that publishes for them (relay/). ntfy.sh allows 250
-// messages a day: phones send rarely (see phone.js).
-export const NTFY = 'https://ntfy.sh';
-export const RELAY = 'https://baby-quiz-relay.SUBDOMAIN.workers.dev'; // set after deploying relay/
+// Live scoreboard: phones post their guesses to RELAY, a Cloudflare Worker
+// that keeps them in a D1 database (relay/); the TV reads them every few
+// seconds. Messages: {pid, name, g} where g[r][i] = name index guessed for
+// photo i+1 of round r, or -1.
+export const RELAY = 'https://baby-quiz-relay.hatgit.workers.dev'; // relay/, deployed by hand
 export const topicOf = (id) => `babyquiz-${id}`;
 
 export const byName = (x, y) => x.localeCompare(y, undefined, { sensitivity: 'base' });

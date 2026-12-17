@@ -1,13 +1,22 @@
 # Relay
 
-Phones can't publish to ntfy.sh from the quiz page any more (ntfy.sh blocks publishing from web pages on other sites since December 2026). This Cloudflare Worker publishes for them: phones POST their guesses to it, it forwards them to ntfy.sh. The TV keeps listening to ntfy.sh directly.
+A Cloudflare Worker that carries phones' guesses to the TV. Phones `POST /babyquiz-<game id>` their latest guesses; the Worker keeps them in a D1 database; the TV reads them with `GET /babyquiz-<game id>?since=<last id>` every 3 s. Only requests from `https://bouliboule.github.io` (and `http://localhost:8765` for testing) are served; messages are deleted after 12 hours.
 
-It only forwards `POST /babyquiz-<game id>` from `https://bouliboule.github.io` (and `http://localhost:8765` for testing), bodies up to 8 KB.
+It replaced ntfy.sh in December 2026: ntfy.sh stopped taking messages published from web pages, and its free quota is counted per IP address, which Cloudflare shares between Workers, so a relay in front of it hit "daily message quota reached".
 
-## Deploy (free plan is enough)
+Deployed at `https://baby-quiz-relay.hatgit.workers.dev` (`RELAY` in `js/common.js`), with the D1 database `baby-quiz` bound as `DB`. The free plan is enough: 100,000 requests a day, and the TV uses about 1,200 an hour.
 
-1. Cloudflare dashboard → Workers & Pages → Create → Worker. Name it `baby-quiz-relay`, deploy the starter, then Edit code: replace it with `worker.js` and deploy. (Or, with Node: `npx wrangler deploy` in this folder.)
-2. Note its URL, `https://baby-quiz-relay.<your subdomain>.workers.dev`, and put it in `RELAY` in `js/common.js`.
-3. Recommended: make a free ntfy.sh account, create an access token (Account → Access tokens), and add it to the Worker as a secret named `NTFY_TOKEN` (Settings → Variables and Secrets → Add, type Secret). Without it, the 250 messages a day are counted on Cloudflare's IP address, which other Workers share.
+## Deploy
 
-Check it: `curl -i -X POST -H 'Origin: https://bouliboule.github.io' -d test <relay URL>/babyquiz-testtesttest` answers `200 ok`.
+With Node: `npx wrangler deploy` in this folder (`wrangler.toml` holds the binding).
+
+From the dashboard:
+1. Storage & databases → D1 → Create database, named `baby-quiz`.
+2. Workers & Pages → Create → Start with Hello World, named `baby-quiz-relay`, deploy.
+3. The Worker's Settings → Bindings → Add binding → D1 database: variable `DB`, database `baby-quiz`.
+4. Edit code: replace it with `worker.js` and deploy. The table is created on the first request. The dashboard editor auto-closes brackets as you type, so typing the file in garbles it: paste it, or type it as one line without the `//` comments.
+
+Check it:
+
+    curl -X POST -H 'Origin: https://bouliboule.github.io' -d '{"pid":"x"}' <relay URL>/babyquiz-testtesttest
+    curl -H 'Origin: https://bouliboule.github.io' '<relay URL>/babyquiz-testtesttest?since=0'
