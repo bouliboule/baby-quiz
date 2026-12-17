@@ -185,6 +185,7 @@ $('start').addEventListener('click', () => {
 
 function goTo(r) {
   cur = (r + rounds.length) % rounds.length;
+  $('board').hidden = true;
   storeSaved();
   $('roundTitle').textContent = (rounds.length > 1 ? `Round ${cur + 1} · ` : '') + rounds[cur].t;
   drawQr();
@@ -353,6 +354,8 @@ function renderBoard() {
   const rows = shown ? list.slice(0, 34) : [];
   $('top').replaceChildren(...rows.map((p) => row(p, max, false)));
   $('top').classList.toggle('cols-2', rows.length > 14);
+  $('top').style.setProperty('--rows', Math.ceil(rows.length / 2));
+  $('ranking').style.setProperty('--rows', Math.max(1, Math.ceil(list.length / 2)));
   $('ranking').replaceChildren(...list.map((p) => row(p, max, true)));
   $('rankingTitle').textContent = shown ? `Scoreboard${total}` : `${list.length} finished (scores at the reveal)`;
   $('ranking').classList.toggle('hidden-scores', !shown);
@@ -369,6 +372,9 @@ function row(p, max, detail) {
   return li;
 }
 
+// A click anywhere on the full-screen scoreboard closes it.
+$('board').addEventListener('click', () => { $('board').hidden = true; });
+
 // Keys
 
 document.addEventListener('keydown', (e) => {
@@ -378,6 +384,7 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === 'ArrowLeft') show(current - 1);
   else if (e.key === 'f' || e.key === 'F') document.documentElement.requestFullscreen?.();
   else if (e.key === 'l' || e.key === 'L') $('board').hidden = !$('board').hidden;
+  else if (e.key === 'Escape' && !$('board').hidden) $('board').hidden = true;
   else if (e.key === 'r' || e.key === 'R') toggleReveal();
   else if ((e.key === 'n' || e.key === 'N') && cur < rounds.length - 1) goTo(cur + 1);
   else if ((e.key === 'p' || e.key === 'P') && cur > 0) goTo(cur - 1);
