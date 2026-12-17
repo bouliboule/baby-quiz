@@ -1,0 +1,4 @@
+# Deploy with: npx wrangler deploy (from this folder). See relay/README.md.
+name = "baby-quiz-relay"
+main = "worker.js"
+compatibility_date = "2026-12-01"

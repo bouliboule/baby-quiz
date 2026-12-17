@@ -77,11 +77,13 @@ export function randomId(length = 12) {
 }
 
 // Live scoreboard: phones publish their guesses to a ntfy.sh topic, the TV
-// subscribes and scores them. No account. Messages: {pid, name, g} where
+// subscribes and scores them. Messages: {pid, name, g} where
 // g[r][i] = name index guessed for photo i+1 of round r, or -1.
-// ntfy.sh allows 250 messages a day per IP, and phones on the office Wi-Fi
-// share one: phones send rarely (see phone.js).
+// ntfy.sh blocks publishing from web pages, so phones post through RELAY, a
+// Cloudflare Worker that publishes for them (relay/). ntfy.sh allows 250
+// messages a day: phones send rarely (see phone.js).
 export const NTFY = 'https://ntfy.sh';
+export const RELAY = 'https://baby-quiz-relay.SUBDOMAIN.workers.dev'; // set after deploying relay/
 export const topicOf = (id) => `babyquiz-${id}`;
 
 export const byName = (x, y) => x.localeCompare(y, undefined, { sensitivity: 'base' });

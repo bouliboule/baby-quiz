@@ -1,4 +1,4 @@
-import { decodeGame, NTFY, topicOf, randomId } from './common.js';
+import { decodeGame, RELAY, topicOf, randomId } from './common.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -200,7 +200,7 @@ async function sync(keepalive = false) {
     g: rounds.map((round, r) => range(round.n).map((i) => state.guesses[r][i] ?? -1)),
   });
   try {
-    const r = await fetch(`${NTFY}/${topicOf(game.id)}`, { method: 'POST', body, keepalive });
+    const r = await fetch(`${RELAY}/${topicOf(game.id)}`, { method: 'POST', body, keepalive });
     if (r.ok) { state.sentVersion = version; retryAt = 0; }
     else retryAt = Date.now() + (r.status === 429 ? 120000 : 30000);
   } catch {
