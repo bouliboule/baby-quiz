@@ -86,12 +86,20 @@ $('rounds').replaceChildren(...slots.map((slot, k) => {
   });
   const secs = box.querySelector('.round-seconds');
   secs.value = slot.s;
+  secs.addEventListener('input', () => {
+    slot.s = clampSeconds(secs.value);
+    localStorage.setItem(SECONDS, JSON.stringify(slots.map((s) => s.s)));
+  });
   secs.addEventListener('change', () => {
     slot.s = secs.value = clampSeconds(secs.value);
     localStorage.setItem(SECONDS, JSON.stringify(slots.map((s) => s.s)));
   });
   const mins = box.querySelector('.round-length');
   mins.value = slot.m || '';
+  mins.addEventListener('input', () => {
+    slot.m = clampMinutes(mins.value);
+    localStorage.setItem(LENGTHS, JSON.stringify(slots.map((s) => s.m)));
+  });
   mins.addEventListener('change', () => {
     slot.m = clampMinutes(mins.value);
     mins.value = slot.m || '';
@@ -214,14 +222,15 @@ function restartTimer() {
 
 // Round clock: runs while a round is on screen, unpaused and unrevealed. When it
 // reaches 0 the slideshow stops (arrows still move by hand) until the reveal,
-// after which the photos loop again with their names.
+// after which the photos loop again with their names. It goes by the wall clock,
+// so it keeps time while the browser throttles or suspends the page.
 const timeUp = () => !revealAt[cur] && left[cur] === 0;
 
 function runClock() {
   clearInterval(clock);
-  let last = performance.now();
+  let last = Date.now();
   clock = setInterval(() => {
-    const now = performance.now();
+    const now = Date.now();
     const dt = now - last;
     last = now;
     if (paused || revealAt[cur] || !left[cur]) return;
