@@ -24,7 +24,7 @@ The repo and the website hold no photos and no names. Photos stay on the TV lapt
 
 1. Name each photo file after its person. One folder per round on the laptop: babies, desks, snacks.
 2. Open `https://<user>.github.io/baby-quiz/tv.html` on the laptop (it must be the online URL, so the QR points to it). Name the game, choose each round's folder and set its seconds per photo and length, start.
-3. Keys: `Space` pause, `←` `→` previous/next photo, `F` full screen, `R` reveal the round, `L` scoreboard, `N` `P` next/previous round. Play a round, reveal it, then `N`.
+3. Keys: `Space` pause, `←` `→` previous/next photo, `F` full screen, `R` reveal the round, `L` scoreboard (`L`, `Esc` or a click closes it; it also closes on a round change), `N` `P` next/previous round. Play a round, reveal it, then `N`.
 4. Reloading the TV page keeps the same game (numbering, scoreboard, reveals, current round), as long as the same folders are picked again. "Start from scratch" drops it: new numbers, an empty scoreboard, a new name. Use it after a test run, before the party.
 
 Guests must open the reveal link in the same browser they guessed in (scanning with the phone camera both times does this).

@@ -98,7 +98,7 @@ kbd { display: inline-block; min-width: 1.6em; text-align: center; padding: 1px 
 /* Scoreboard */
 .players { margin: 10px 0 0; font-weight: 400; opacity: .85; }
 .top { list-style: none; counter-reset: rank; padding: 0; margin: 12px 0 0; text-align: left; font-size: 2.2vh; }
-.top li, .ranking li { counter-increment: rank; display: flex; gap: .6em; padding: .3em 0; border-bottom: 1px solid #ffffff22; }
+.top li, .ranking li { counter-increment: rank; display: flex; align-items: baseline; gap: .6em; padding: .3em 0; border-bottom: 1px solid #ffffff22; }
 .top li::before, .ranking li::before { content: counter(rank) "."; opacity: .6; min-width: 1.6em; font-style: italic; }
 .top span, .ranking span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .top b, .ranking b { color: var(--cyan); text-shadow: 0 0 10px #7df9ff88; }
@@ -106,8 +106,12 @@ kbd { display: inline-block; min-width: 1.6em; text-align: center; padding: 1px 
 .board { position: absolute; inset: 0; padding: 6vh 8vw; overflow: hidden;
   background: radial-gradient(circle at 85% 10%, #4b36c288, transparent 45%), linear-gradient(165deg, #070b24f5, #1a1250f5 55%, #0b2c5ef5); }
 .board h2 { margin: 0 0 4vh; font: var(--display); font-size: 7vh; filter: drop-shadow(0 3px 0 #000a) drop-shadow(0 0 20px #7df9ff55); }
-.ranking { list-style: none; counter-reset: rank; padding: 0; margin: 0; columns: 2; column-gap: 6vw; font-size: 3.6vh; }
-.ranking li { break-inside: avoid; }
+/* Two columns, filled top to bottom: a grid with --rows rows (set by tv.js).
+   CSS columns broke the rows apart in Firefox. */
+.ranking { list-style: none; counter-reset: rank; padding: 0; margin: 0; font-size: 3.6vh;
+  display: grid; grid-auto-flow: column; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(var(--rows, 1), auto);
+  column-gap: 6vw; align-content: start; }
+.board .close { position: absolute; top: 6vh; right: 8vw; margin: 0; font-size: 2vh; opacity: .6; }
 .ranking li:nth-child(-n+3) { font-weight: 700; font-size: 1.2em; }
 .ranking li:nth-child(-n+3) span { background: var(--iris); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .ranking.hidden-scores b, .ranking.hidden-scores li::before { display: none; }
@@ -125,9 +129,8 @@ kbd { display: inline-block; min-width: 1.6em; text-align: center; padding: 1px 
 .show.revealed .top { grid-column: 1 / -1; margin-top: 3vh; font-size: 3.4vh; font-weight: 400; overflow: hidden; }
 .show.revealed .top li:nth-child(-n+3) { font-weight: 700; }
 .show.revealed .top li:nth-child(-n+3) span { background: var(--iris); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.top.cols-2 { columns: 2; column-gap: 2vw; }
+.top.cols-2 { display: grid; grid-auto-flow: column; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(var(--rows, 1), auto); column-gap: 2vw; align-content: start; }
 .show.revealed .top.cols-2 { font-size: 2.8vh; }
-.top li { break-inside: avoid; }
 
 /* Rounds on the setup screen */
 .rounds { display: grid; gap: 14px; }
