@@ -6,7 +6,7 @@ Static site on GitHub Pages. No server of our own, no accounts: guesses reach th
 
 ## How it works
 
-- **TV** (`tv.html`, on a laptop plugged into the TV): the host names the game ("Work Xmas party": the TV and the phones show it), and for each round picks a folder of photos on the laptop and can retitle it ("Whose desk is this?"). A round left empty is skipped. Photos are never uploaded: they stay in that browser. Each file is named after its person, and that name is shown with a capital first letter (`alex.jpg` is "Alex", `marie_d.jpg` is "Marie D"); only the folder's own files count, not those in folders inside it. The TV numbers each round's photos in a random order and loops them; `N` moves to the next round, `P` back.
+- **TV** (`tv.html`, on a laptop plugged into the TV): the host names the game ("Work Xmas party": the TV and the phones show it), and for each round picks a folder of photos on the laptop can retitle it ("Whose desk is this?") and sets how many seconds each of its photos stays on screen (7 by default). A round left empty is skipped. Photos are never uploaded: they stay in that browser. Each file is named after its person, and that name is shown with a capital first letter (`alex.jpg` is "Alex", `marie_d.jpg` is "Marie D"); only the folder's own files count, not those in folders inside it. The TV numbers each round's photos in a random order and loops them; `N` moves to the next round, `P` back.
 - **Join QR** (corner of the TV): links to `index.html#<game>`. The game (an id, its name, and per round its title, photo count and names, sorted alphabetically) travels in the URL hash, so it never reaches any server. One QR serves every round. The hash is packed (each name once, deflated) so the QR stays easy to scan from across the room; phones need iOS 16.4 or a recent Android browser to unpack it.
 - **Phone** (`index.html`): the guest types their name, then picks a round tab, taps a number and picks a name. Guesses are kept in the phone's browser (`localStorage`), changeable any time until that round is revealed.
 - **Live scoreboard**: once every photo of a round has a guess, the phone posts its latest guesses, for every round, to a ntfy.sh topic named after the game id (random, 12 characters). The TV listens to that topic, keeps each phone's latest complete guesses per round, and scores them. Until a round is revealed the TV only shows how many people have finished it; `L` opens their names.
@@ -23,7 +23,7 @@ The repo and the website hold no photos and no names. Photos stay on the TV lapt
 ## Running the party
 
 1. Name each photo file after its person. One folder per round on the laptop: babies, desks, snacks.
-2. Open `https://<user>.github.io/baby-quiz/tv.html` on the laptop (it must be the online URL, so the QR points to it). Name the game, choose each round's folder, set seconds per photo, start.
+2. Open `https://<user>.github.io/baby-quiz/tv.html` on the laptop (it must be the online URL, so the QR points to it). Name the game, choose each round's folder and set its seconds per photo, start.
 3. Keys: `Space` pause, `←` `→` previous/next photo, `F` full screen, `R` reveal the round, `L` scoreboard, `N` `P` next/previous round. Play a round, reveal it, then `N`.
 4. Reloading the TV page keeps the same game (numbering, scoreboard, reveals, current round), as long as the same folders are picked again. "Start from scratch" drops it: new numbers, an empty scoreboard, a new name. Use it after a test run, before the party.
 
