@@ -2,23 +2,31 @@ import qrcode from '../vendor/qrcode.mjs';
 import { encodeGame, shuffle, randomId, byName, NTFY, topicOf, ROUNDS } from './common.js';
 
 const $ = (id) => document.getElementById(id);
-const SAVED = 'babyquiz:tv'; // {id, name, rounds: [{order}], revealAt: [], cur}
+const SAVED = 'babyquiz:tv'; // {id, name, rounds: [{order}], revealAt: [], cur, left: []}
 const GRACE = 30; // seconds after a round's reveal during which its guesses still count
 
 // Setup: one slot per round in ROUNDS, filled from a folder of photos.
-// Round titles and seconds per photo the host typed are kept in this browser.
+// Round titles, seconds per photo and round lengths (minutes, 0 for no limit)
+// the host typed are kept in this browser.
 const TITLES = 'babyquiz:tv-titles';
 const SECONDS = 'babyquiz:tv-seconds';
+const LENGTHS = 'babyquiz:tv-lengths';
 const DEFAULT_SECONDS = 7;
 const titles = JSON.parse(localStorage.getItem(TITLES) || '[]');
 const seconds = JSON.parse(localStorage.getItem(SECONDS) || '[]');
-const slots = ROUNDS.map((t, k) => ({ k, t: titles[k] || t, s: seconds[k] || DEFAULT_SECONDS, urls: new Map(), dupes: 0 })); // urls: name -> object URL
+const lengths = JSON.parse(localStorage.getItem(LENGTHS) || '[]');
+const slots = ROUNDS.map((t, k) => ({ k, t: titles[k] || t, s: seconds[k] || DEFAULT_SECONDS, m: lengths[k] || 0,
+  urls: new Map(), dupes: 0 })); // urls: name -> object URL
 const clampSeconds = (v) => Math.min(60, Math.max(3, Math.round(Number(v)) || DEFAULT_SECONDS));
+const clampMinutes = (v) => Math.min(120, Math.max(0, Math.round(Number(v) * 2) / 2 || 0)); // half minutes
 
-let rounds = [];      // rounds played, in order: [{t, s, photos: [{name, url}], names, answers}]
+let rounds = [];      // rounds played, in order: [{t, s, m, photos: [{name, url}], names, answers}]
                       // photo #1 is photos[0]; answers[i] = index in names of photo i+1
 let game = null;      // {id, t, r: [{k, t, n, names}]}, as in common.js
 let revealAt = [];    // revealAt[r]: unix seconds; 0 while round r's answers are hidden
+let left = [];        // left[r]: ms of round r still to play; null when it has no length
+let savedLeft = [];   // left as saved, when carrying on the same game
+let clock = null;
 let cur = 0;          // round on screen
 let current = 0;      // photo on screen
 let timer = null;
@@ -39,7 +47,7 @@ function loadSaved() {
   return s;
 }
 const storeSaved = () => localStorage.setItem(SAVED, JSON.stringify({
-  id: game.id, name: game.t, rounds: rounds.map((r) => ({ order: r.photos.map((p) => p.name) })), revealAt, cur }));
+  id: game.id, name: game.t, rounds: rounds.map((r) => ({ order: r.photos.map((p) => p.name) })), revealAt, cur, left }));
 const gameName = () => $('gameName').value.trim();
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -64,7 +72,10 @@ $('rounds').replaceChildren(...slots.map((slot, k) => {
   box.innerHTML = `<legend>Round ${k + 1}</legend>
     <input class="round-name" maxlength="40" autocomplete="off">
     <label class="button small">Choose folder<input type="file" accept="image/*" webkitdirectory multiple hidden></label>
-    <label class="field seconds">Seconds per photo <input class="round-seconds" type="number" min="3" max="60" step="1"></label>
+    <div class="timing">
+      <label class="field">Seconds per photo <input class="round-seconds" type="number" min="3" max="60" step="1"></label>
+      <label class="field">Round length <input class="round-length" type="number" min="0" max="120" step="0.5" placeholder="none"> min</label>
+    </div>
     <p class="summary"></p>`;
   const title = box.querySelector('.round-name');
   title.value = slot.t;
@@ -78,6 +89,13 @@ $('rounds').replaceChildren(...slots.map((slot, k) => {
   secs.addEventListener('change', () => {
     slot.s = secs.value = clampSeconds(secs.value);
     localStorage.setItem(SECONDS, JSON.stringify(slots.map((s) => s.s)));
+  });
+  const mins = box.querySelector('.round-length');
+  mins.value = slot.m || '';
+  mins.addEventListener('change', () => {
+    slot.m = clampMinutes(mins.value);
+    mins.value = slot.m || '';
+    localStorage.setItem(LENGTHS, JSON.stringify(slots.map((s) => s.m)));
   });
   box.querySelector('input[type=file]').addEventListener('change', (e) => {
     // Only the folder's own photos, not those in folders inside it.
@@ -114,6 +132,7 @@ function prepare() {
   });
   game = used.length ? { id: same ? saved.id : randomId(), r: rounds.map(({ k, t, names }) => ({ k, t, n: names.length, names })) } : null;
   revealAt = rounds.map((_, r) => (same && saved.revealAt[r]) || 0);
+  savedLeft = (same && saved.left) || [];
   cur = same ? Math.min(saved.cur || 0, rounds.length - 1) : 0;
 
   $('summary').textContent = !used.length ? '' :
@@ -141,7 +160,9 @@ $('reset').addEventListener('click', () => {
 $('start').addEventListener('click', () => {
   game.t = gameName();
   // Round titles and seconds may have changed since the photos were picked.
-  rounds.forEach((r, k) => { r.t = slots[r.k].t; r.s = slots[r.k].s; game.r[k].t = r.t; });
+  rounds.forEach((r, k) => { r.t = slots[r.k].t; r.s = slots[r.k].s; r.m = slots[r.k].m; game.r[k].t = r.t; });
+  // A round carried on keeps the time it had left, within its (maybe new) length.
+  left = rounds.map((r, k) => !r.m ? null : Math.min(r.m * 60000, savedLeft[k] ?? Infinity));
   storeSaved();
   document.title = `${game.t} · Who was that baby? · TV`;
   $('title').textContent = game.t;
@@ -150,6 +171,7 @@ $('start').addEventListener('click', () => {
   document.documentElement.requestFullscreen?.().catch(() => {});
   listen();
   goTo(cur);
+  runClock();
 });
 
 function goTo(r) {
@@ -158,6 +180,7 @@ function goTo(r) {
   $('roundTitle').textContent = (rounds.length > 1 ? `Round ${cur + 1} · ` : '') + rounds[cur].t;
   drawQr();
   renderBoard();
+  renderClock();
   show(0);
 }
 
@@ -180,13 +203,45 @@ function restartTimer() {
   const bar = $('bar');
   bar.style.transition = 'none';
   bar.style.width = '0%';
-  if (paused) return;
+  if (paused || timeUp()) return;
   const ms = rounds[cur].s * 1000;
   requestAnimationFrame(() => requestAnimationFrame(() => {
     bar.style.transition = `width ${ms}ms linear`;
     bar.style.width = '100%';
   }));
   timer = setTimeout(() => show(current + 1), ms);
+}
+
+// Round clock: runs while a round is on screen, unpaused and unrevealed. When it
+// reaches 0 the slideshow stops (arrows still move by hand) until the reveal,
+// after which the photos loop again with their names.
+const timeUp = () => !revealAt[cur] && left[cur] === 0;
+
+function runClock() {
+  clearInterval(clock);
+  let last = performance.now();
+  clock = setInterval(() => {
+    const now = performance.now();
+    const dt = now - last;
+    last = now;
+    if (paused || revealAt[cur] || !left[cur]) return;
+    const before = Math.ceil(left[cur] / 1000);
+    left[cur] = Math.max(0, left[cur] - dt);
+    if (Math.ceil(left[cur] / 1000) === before) return;
+    storeSaved();
+    renderClock();
+    if (timeUp()) restartTimer();
+  }, 200);
+}
+
+function renderClock() {
+  const ms = left[cur];
+  const off = revealAt[cur] || ms == null;
+  $('clock').hidden = off;
+  if (off) return;
+  const s = Math.ceil(ms / 1000);
+  $('clock').textContent = s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} left` : 'Time’s up!';
+  $('clock').classList.toggle('up', !s);
 }
 
 // The QR carries the answer keys of the rounds revealed so far.
@@ -311,6 +366,8 @@ function toggleReveal() {
   revealAt[cur] = revealAt[cur] ? 0 : Math.floor(Date.now() / 1000);
   storeSaved();
   drawQr();
+  renderClock();
+  restartTimer();
   $('answer').hidden = !revealAt[cur];
   listen(); // rescore from the start with the new cutoff
 }
