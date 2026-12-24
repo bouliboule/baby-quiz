@@ -1,4 +1,4 @@
-import { beforeEach, test } from 'node:test';
+import { beforeEach, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 
@@ -52,9 +52,16 @@ test('wrong addresses, methods and sizes are refused', async () => {
   assert.equal((await call(TOPIC, { method: 'OPTIONS' })).status, 204);
 });
 
-test('messages older than 12 hours are gone', async () => {
+test('messages older than 12 hours are hidden, then deleted', async () => {
+  const kept = () => env.DB.db.prepare('SELECT body FROM msgs').all().map((m) => m.body);
+  const chance = mock.method(Math, 'random', () => 0.9); // now and then a message sweeps the old ones
   await post('old');
   env.DB.db.exec('UPDATE msgs SET time = time - 12 * 3600 - 5');
   await post('new');
   assert.deepEqual((await call(TOPIC)).data.map((m) => m.message), ['new']);
+  assert.deepEqual(kept(), ['old', 'new']);
+  chance.mock.mockImplementation(() => 0);
+  await post('sweep');
+  assert.deepEqual(kept(), ['new', 'sweep']);
+  mock.restoreAll();
 });

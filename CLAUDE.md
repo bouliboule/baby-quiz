@@ -12,7 +12,7 @@ Party quiz in up to three rounds (baby photos, desks, favourite snacks): photos 
 ## Checks
 
 ```bash
-node --test test/
+node --test test/*.test.mjs
 for f in js/*.js relay/*.js; do node --check "$f" || exit 1; done
 ```
 
