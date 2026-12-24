@@ -40,33 +40,43 @@ function findChrome() {
 function serve(root, site) {
   return createServer((req, res) => {
     if (site.offline) return req.socket.destroy();
-    let file = normalize(join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname)));
+    const { pathname } = new URL(req.url, 'http://x');
+    if (site.changed[pathname]) return res.writeHead(200, { 'content-type': TYPES[extname(pathname)], 'cache-control': 'no-store' }).end(site.changed[pathname]);
+    let file = normalize(join(root, decodeURIComponent(pathname)));
     if (file.startsWith(normalize(root)) && existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
     if (!file.startsWith(normalize(root)) || !existsSync(file)) return res.writeHead(404).end('Not found');
     res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store' }).end(readFileSync(file));
   });
 }
 
-/** root: the folder to serve (a path or a file: URL). Returns { url, page(), close(), offline }: set offline to true and the site stops answering. */
+/** root: the folder to serve (a path or a file: URL). Returns { url, page(), close(), offline, changed }: set offline to true and the site stops answering;
+ * changed['/sw.js'] = '…' serves that text instead of the file. */
 export async function open({ root }) {
-  const site = { offline: false };
+  const site = { offline: false, changed: {} };
   const server = serve(root instanceof URL || String(root).startsWith('file:') ? fileURLToPath(root) : root, site);
   await new Promise((done) => server.listen(0, '127.0.0.1', done));
   site.url = `http://test.localhost:${server.address().port}`; // not plain localhost: some pages skip their service worker there
 
   const profile = mkdtempSync(join(tmpdir(), 'browser-test-'));
-  const chrome = spawn(findChrome(), ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',
+  let chrome;
+  const tidy = async () => {
+    server.closeAllConnections();
+    await new Promise((done) => server.close(done));
+    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  };
+  try { chrome = spawn(findChrome(), ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',
     '--disable-extensions', '--disable-background-networking', '--disable-component-update', '--mute-audio', '--hide-scrollbars', '--force-color-profile=srgb',
     '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE *.localhost', // nothing gets out, whatever the page tries
     ...(process.platform == 'darwin' ? ['--use-angle=metal'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']),
     ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  } catch (e) { await tidy(); throw e; }
   const address = await new Promise((ok, no) => {
     let said = '';
     const late = setTimeout(() => no(new Error(`Chrome did not start: ${said}`)), 30000);
     chrome.stderr.on('data', (d) => { said += d; const m = /ws:\/\/\S+/.exec(said); if (m) { clearTimeout(late); ok(m[0]); } });
     chrome.on('error', (e) => { clearTimeout(late); no(e); });
     chrome.on('exit', (code) => { clearTimeout(late); no(new Error(`Chrome stopped (${code}): ${said}`)); });
-  });
+  }).catch(async (e) => { chrome.kill('SIGKILL'); await tidy(); throw e; }); // or the tests would never end
 
   const socket = new WebSocket(address), waiting = new Map(), listeners = new Map();
   await new Promise((ok, no) => { socket.onopen = ok; socket.onerror = no; });
@@ -210,9 +220,14 @@ export async function open({ root }) {
     const tooWide = () => run(() => {
       const w = document.documentElement.clientWidth;
       if (document.documentElement.scrollWidth <= w) return [];
-      return [...document.body.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > w + 1).slice(0, 3).map((e) => `<${e.tagName.toLowerCase()} id="${e.id}" class="${e.getAttribute('class') ?? ''}">`);
+      const out = [...document.body.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > w + 1).slice(0, 3).map((e) => `<${e.tagName.toLowerCase()} id="${e.id}" class="${e.getAttribute('class') ?? ''}">`);
+      return [`${document.documentElement.scrollWidth} px of page on ${w} px of screen`, ...out]; // text can stick out of an element that doesn't
     });
-    const picture = async () => Buffer.from((await cdp('Page.captureScreenshot', { format: 'png' })).data, 'base64');
+    /** A PNG of what is on screen, or of one element of it. */
+    const picture = async (selector) => {
+      const clip = selector && await run((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height, scale: 1 }; }, selector);
+      return Buffer.from((await cdp('Page.captureScreenshot', { format: 'png', ...(clip && { clip }) })).data, 'base64');
+    };
     const close = () => send('Target.disposeBrowserContext', { browserContextId });
 
     await go();
@@ -224,9 +239,7 @@ export async function open({ root }) {
     await send('Browser.close').catch(() => {});
     socket.close();
     await Promise.race([stopped, wait(4000).then(() => chrome.kill('SIGKILL'))]);
-    server.closeAllConnections();
-    await new Promise((done) => server.close(done));
-    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    await tidy();
   };
   return site;
 }
