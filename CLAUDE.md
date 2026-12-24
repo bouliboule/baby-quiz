@@ -12,10 +12,12 @@ Party quiz in up to three rounds (baby photos, desks, favourite snacks): photos 
 ## Checks
 
 ```bash
+node --test test/*.test.mjs
 for f in js/*.js relay/*.js; do node --check "$f" || exit 1; done
 ```
 
 - **Kind:** web
 - **Look:** `python3 -m http.server 8765`: tv.html at TV size (pick photos from `test-photos/`), then the phone page its QR encodes, at phone width.
 - **Setup:** nothing
-- **Not covered:** there are no tests yet, only a syntax check; the live scoreboard (local pages use the real relay, so don't send guesses there); a real TV with several phones
+- **Deploy:** merging to `main` on GitHub publishes https://bouliboule.github.io/baby-quiz/ within a few minutes. The relay is deployed by hand (`relay/README.md`), before a page that needs it, and never during a party.
+- **Not covered:** the TV and phone pages (tests cover the link format and the relay); the live scoreboard (local pages use the real relay, so don't send guesses there); a real TV with several phones
