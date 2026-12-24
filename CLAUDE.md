@@ -8,3 +8,14 @@ Party quiz in up to three rounds (baby photos, desks, favourite snacks): photos 
 - Game state lives in the URL hash (`js/common.js` documents the format). Changing it breaks links already handed out, so only between parties.
 - Test locally with `python3 -m http.server 8765`: tv.html (pick photos via the file input), then the phone URL the QR encodes.
 - Remotes: `origin` on GitHub (Pages, from main), `server` for backups.
+
+## Checks
+
+```bash
+for f in js/*.js relay/*.js; do node --check "$f" || exit 1; done
+```
+
+- **Kind:** web
+- **Look:** `python3 -m http.server 8765`: tv.html at TV size (pick photos from `test-photos/`), then the phone page its QR encodes, at phone width.
+- **Setup:** nothing
+- **Not covered:** there are no tests yet, only a syntax check; the live scoreboard (local pages use the real relay, so don't send guesses there); a real TV with several phones
