@@ -20,4 +20,4 @@ for f in js/*.js relay/*.js; do node --check "$f" || exit 1; done
 - **Look:** `python3 -m http.server 8765`: tv.html at TV size (pick photos from `test-photos/`), then the phone page its QR encodes, at phone width.
 - **Setup:** nothing
 - **Deploy:** merging to `main` on GitHub publishes https://bouliboule.github.io/baby-quiz/ within a few minutes. The relay is deployed by hand (`relay/README.md`), before a page that needs it, and never during a party.
-- **Not covered:** the TV and phone pages (tests cover the link format and the relay); the live scoreboard (local pages use the real relay, so don't send guesses there); a real TV with several phones
+- **Not covered:** the real relay (the page tests play a whole game against a made-up one; pages opened by hand use the real one, so don't send guesses there); several rounds in one game; a real TV with several phones
