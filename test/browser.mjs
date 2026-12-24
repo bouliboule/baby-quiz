@@ -44,6 +44,7 @@ function serve(root, site) {
     if (site.changed[pathname]) return res.writeHead(200, { 'content-type': TYPES[extname(pathname)], 'cache-control': 'no-store' }).end(site.changed[pathname]);
     let file = normalize(join(root, decodeURIComponent(pathname)));
     if (file.startsWith(normalize(root)) && existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
+    if (pathname == '/favicon.ico' && !existsSync(file)) return res.writeHead(204).end(); // a full Chrome always asks for one
     if (!file.startsWith(normalize(root)) || !existsSync(file)) return res.writeHead(404).end('Not found');
     res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store' }).end(readFileSync(file));
   });

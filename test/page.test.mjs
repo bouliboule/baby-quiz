@@ -45,6 +45,8 @@ const startTv = async (relay, name = 'Test party') => {
   await tv.until(() => document.querySelector('#qr svg'), 'the QR code');
   return tv;
 };
+// The page notes a pick just after its list closes: a test that taps on at once would overtake it.
+const picked = (phone, i) => phone.until((n) => document.querySelector(`#grid li:nth-child(${n}) .filled`), `guess ${i}`, i);
 // The link in the TV's QR code: made here from the game the TV saved, and compared with the code on screen.
 const link = async (tv, revealed) => {
   const saved = await tv.run(() => JSON.parse(localStorage.getItem('babyquiz:tv')));
@@ -75,6 +77,7 @@ test('a game from the QR code to the scoreboard', async () => {
     assert.equal(relay.messages.length, 0, 'nothing is sent before the round is complete');
     await phone.click(`#grid li:nth-child(${i + 1}) button`);
     await phone.click(`#names button[value="${g}"]`);
+    await picked(phone, i + 1);
   }
   assert.deepEqual(await phone.tooWide(), []);
   await phone.until(() => /sent to the TV/.test(document.getElementById('status').textContent), 'the guesses to be sent');
@@ -121,7 +124,7 @@ test('the relay is down: the TV says so, and the phone keeps the guesses', async
   await tv.until(() => /offline/.test(document.getElementById('players').textContent), 'the warning');
   const { path } = await link(tv), phone = await site.page({ path, width: 390, height: 844, touch: true, stub: down.stub });
   await phone.type('#player', 'Sam', 'Enter');
-  for (const i of [1, 2, 3, 4]) { await phone.click(`#grid li:nth-child(${i}) button`); await phone.click(`#names button[value="${i - 1}"]`); }
+  for (const i of [1, 2, 3, 4]) { await phone.click(`#grid li:nth-child(${i}) button`); await phone.click(`#names button[value="${i - 1}"]`); await picked(phone, i); }
   await phone.until(() => /not sent, retrying/.test(document.getElementById('status').textContent), 'the warning on the phone');
   assert.equal(await phone.run(() => document.querySelectorAll('#grid .filled').length), 4);
   assert.equal(relay.messages.length, 0);
